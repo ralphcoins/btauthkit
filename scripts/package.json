@@ -1,0 +1,9 @@
+{
+  "name": "btauthkit-demo-recorder",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only: records the captioned demo video. Not a runtime dependency.",
+  "dependencies": {
+    "playwright": "^1.65.2"
+  }
+}

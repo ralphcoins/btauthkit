@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+
+# generated demo artifacts (video shipped via the handoff folder, not git)
+demo/
+
+# dev-only recording tool dependencies
+scripts/node_modules/
+
+# TypeScript reference implementation
+typescript/node_modules/

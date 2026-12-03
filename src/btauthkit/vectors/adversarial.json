@@ -1,0 +1,386 @@
+{
+  "protocol": "btauth/1",
+  "reference_now_ns": "1752076800000000000",
+  "crypto_type": "sr25519",
+  "sender_ss58": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+  "receiver_ss58": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h",
+  "note": "Each case is a complete request to verify offline with self_hotkey_ss58=receiver_ss58, expected_crypto_type=sr25519, now_ns=reference_now_ns, a fresh replay store, and require_receiver=True. sr25519 signatures are randomized, so these bytes are pinned, not reproducible.",
+  "cases": [
+    {
+      "id": "valid",
+      "name": "valid request",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0x6ed3d2b499d947919e06bfa47bbc908f102a58b5bee99f45f79835cf158428125c852ad2fdb799af1c40957617db4bbe5146205c7dd0ad55eb376dad83043689",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "accept",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "replay",
+      "name": "replayed request",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0x6ed3d2b499d947919e06bfa47bbc908f102a58b5bee99f45f79835cf158428125c852ad2fdb799af1c40957617db4bbe5146205c7dd0ad55eb376dad83043689",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "ReplayedRequest",
+      "crypto_type": "sr25519",
+      "prime_replay": true
+    },
+    {
+      "id": "wrong-method",
+      "name": "tampered method",
+      "method": "GET",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0xd025d7adf45edf3f994b19f460bda231d882169cb62a5827969c0272d399eb3c115e241c7db4369e32247103b92b4d07d880e062bba9f0f6e4ead6f4b0a55d80",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "BadSignature",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "wrong-path",
+      "name": "tampered path",
+      "method": "POST",
+      "path": "/generate?stream=false&btauthkit_tampered=1",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0x1a84075f3a7427012a782177e82b45cfb600799d600fd302df140c890d43f005bdefaf58fa41043b1a3f787c4c3470849f2f4d541417b660063f67fca510cb89",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "BadSignature",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "tampered-body",
+      "name": "tampered body",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAid29ybGQifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0x40aa833feadbac6b9bb54f676437f234da6b758ece536be3eb5a2ece1e97b463ba07561de4f307147f60b717bb5ade06e720a08a7e59c3814d8c343c8c49fb86",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "BadSignature",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "flipped-signature",
+      "name": "flipped signature byte",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0x0095c4eaad76ed86ee3bce0bbde8188fce631dd2c0d73247abcaffc47f1de54f22f110b4c678b05acd7a1c963d45d96adfd2237ac87a02b9d5dcd68711812181",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "BadSignature",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "wrong-receiver",
+      "name": "wrong receiver",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0xdc379782cdb46c9b8899ceadf239e23f8f4064a568e3d539cc75d39b0da035721030822bbd6e41a0688d36afe99f1018ad235126c43b21bfb989d018e83e078f",
+        "X-Bittensor-Receiver": "5CvgAsYnCUHD5BPL27i6BvHajYMv4PHxhVkkTJEBkhC6EoNs"
+      },
+      "expect": "WrongReceiver",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "unbound",
+      "name": "unbound request",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0x42a5562d86207146f0761e5b147b8a5276b6c67ea718242915cbb0fb760bd661a8fdf776faaeeaab10e87b2d147911766b1437b0bbeba5cdc0e8ed8e0458578c"
+      },
+      "expect": "WrongReceiver",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "stale",
+      "name": "stale nonce",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076789000000000",
+        "X-Bittensor-Signature": "0x8e1d83abf03a9b9ca75d82f70c1eb135f12c12f5a3524720ea82e07789b11172b93075611047f97620a4ac75d333487b69932277384335a8201f05cffd1c8a81",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "StaleRequest",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "future",
+      "name": "future nonce",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076803000000000",
+        "X-Bittensor-Signature": "0x6eda32ff7ea987527334b4b9a293377568bbafb1a0c9115b3d66b79f847de90c259769ad9a6a42423e99766d7bd20749e45ef602e6df7eb726b51290c56c8a87",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "StaleRequest",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "missing-version",
+      "name": "missing version",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0xfab5e67432789972c9d52f3e44abe30452f3ce2bc99058c07cefb8984a270021c6b67b0f4d6e6b66d00650c9115db71bc960dfd255dc24ebd1e0c26c9e4cd389",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "MalformedAuth",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "bad-version",
+      "name": "bad version",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "2",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0x4466b9e4e460a069fa41cb55256c3a6a0cbdd7389c4d3ba5c2ccf865dea2a113660ae77d89d6bad9fc2984a2a0a2db3f61a7b930dae2de4d999afbbab3560e8d",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "MalformedAuth",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "bad-nonce",
+      "name": "non-decimal nonce",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "abc",
+        "X-Bittensor-Signature": "0x567f7beab113814da476ed0e107f13440b28d7ef6a230f6511cc88cc2af91249ea4b8a070a0cd50f3787e194b5d2b7ed0d0be948b2e39bcea8e49cc5db21a287",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "MalformedAuth",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "short-signature",
+      "name": "short signature",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0x1234",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "MalformedAuth",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "conflicting-crypto",
+      "name": "conflicting crypto header",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0xbce4e44ba7c5fc853ac9f0fcd5641388c25cbb605bc1c441fe569e73694c6f3c7a3cc31b65f2764eee9299328ef494c3ac88c5d7c776302a5201664622c29e8a",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h",
+        "X-Bittensor-Crypto": "ed25519"
+      },
+      "expect": "BadSignature",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "unknown-crypto",
+      "name": "unknown crypto header",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0x74e59ef764d78014bf7d317040351e51fe69c1608c5d0d7fc25f57f0baaafe734efd9e26fbf9daf46c33565866d4f1a750ea929e18a75d015276594fa147e987",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h",
+        "X-Bittensor-Crypto": "foo"
+      },
+      "expect": "MalformedAuth",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "random-signature",
+      "name": "random signature",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "BadSignature",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "encoded-path",
+      "name": "encoded request target",
+      "method": "POST",
+      "path": "/a%20b?q=%2F",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0xa4ab690f30149d33ff630c176d2f2c12f7cc50570a47b1b86b72646051938354fe61dd9c20907d11c857ce69ab4290fefa2fd39e672b97abc2d65fe215a03785",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "accept",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "empty-hotkey",
+      "name": "empty-hotkey",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0x14a07dd26fb8da90ac4e350e096b999ef407c819b516bf05e998a222257c931a41348367e53328f8e521f221c27aa728d8e66a4ea2a9eaac59b666ce8a3de18c",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "MalformedAuth",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "huge-nonce",
+      "name": "huge-nonce",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HB7kpn92RS7uF9uWn8bXSvPVKFPg8kPUFDd5sbveGjX6Dbi",
+        "X-Bittensor-Nonce": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+        "X-Bittensor-Signature": "0x7cc2ba8ee29893ab402164996b9659d51fa1774c1244b0e43bf26b2ae5944e6ab2c6c7c876ba3d43e1eda2b51d262ec4c2b080ea8e06ca8d6970206b01b7ab84",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "MalformedAuth",
+      "crypto_type": "sr25519",
+      "prime_replay": false
+    },
+    {
+      "id": "ed25519-valid",
+      "name": "ed25519 request",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HWbP5QcYz8BxHVeg6RKqgTFUeo1rBAaZSd5LEZ3bTbzgAK9",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0x0f84e69a1b3d905b4b2fdc1a282022dbfbe1f65df2fd132fa8b7430d55ad2d85e43f380856c01e452a78c0ed02235e39dd0dec6fd2aff7d91d708f3a177ae70e",
+        "X-Bittensor-Crypto": "ed25519",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "accept",
+      "crypto_type": "ed25519",
+      "prime_replay": false
+    },
+    {
+      "id": "ed25519-noncanonical",
+      "name": "noncanonical identity forgery",
+      "method": "POST",
+      "path": "/generate?stream=false",
+      "body_base64": "eyJwcm9tcHQiOiAiaGVsbG8ifQ==",
+      "headers": {
+        "X-Bittensor-Version": "1",
+        "X-Bittensor-Hotkey": "5HU5JSrNNZ7Wb8Hdczw9d5rArGRrpdYs1jbBfkMk6u9gtTqA",
+        "X-Bittensor-Nonce": "1752076800000000000",
+        "X-Bittensor-Signature": "0x01000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "X-Bittensor-Crypto": "ed25519",
+        "X-Bittensor-Receiver": "5EbtuEegRDDq39jr8AVCMLairKhi1UoPPyKXWYnSVUKzuW2h"
+      },
+      "expect": "BadSignature",
+      "crypto_type": "ed25519",
+      "prime_replay": false
+    }
+  ]
+}

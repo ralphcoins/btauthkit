@@ -1,0 +1,26 @@
+{
+  "protocol": "btauth/1",
+  "body": "{\"prompt\": \"hello\"}",
+  "body_sha256": "341c57448e531310fbbe83f44cea2a5e838bd9e8a6b82b269f01d0dbbc23c3cc",
+  "method": "POST",
+  "path": "/generate?stream=false",
+  "nonce": "1752076800000000000",
+  "vectors": [
+    {
+      "scheme": "ed25519",
+      "sender_ss58": "5FA9nQDVg267DEd8m1ZypXLBnvN7SFxYwV7ndqSYGiN9TTpu",
+      "sender_public_key_hex": "88dc3417d5058ec4b4503e0c12ea1a0a89be200fe98922423d4334014fa6b0ee",
+      "receiver_ss58": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+      "signature_hex": "1a6b631988bf1f7ea093ab9d5acf61f05c316d0b0e428b24b487b75a5f6ee0e1a56a26918fdf871b6cf09437e6588023a4ce423cf622621b2a7feee17612f704",
+      "note": "Deterministic RFC 8032 signature pinned by the Bittensor docs."
+    },
+    {
+      "scheme": "sr25519",
+      "sender_ss58": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+      "sender_public_key_hex": "d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d",
+      "receiver_ss58": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+      "signature_hex": "fccc6cbc5341556cd94b07f59e3586758499a9f5856038bbe4e4efebb90e4e4a6097f4ee8118f6a7af395f311ec28606339b94c5c92096cbe5963ea271c50b89",
+      "note": "sr25519 signing is randomized; this vector pins one valid signature generated with @polkadot/util-crypto and verified by py-sr25519-bindings."
+    }
+  ]
+}
