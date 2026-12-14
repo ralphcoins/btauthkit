@@ -86,17 +86,22 @@ catches `AuthError` and maps it to 401 cannot turn a malformed request into a
 | `StaleRequest` | The nonce is outside the freshness window |
 | `ReplayedRequest` | The `(hotkey, nonce)` pair was already accepted |
 | `BadSignature` | The signature fails, the key is rejected, or no trusted scheme is known |
+| `NotAuthorized` | The caller proved its identity, but the server's policy refused it (403) |
 
 ## Verify it works
 
 From the repository root:
 
 ```bash
-python -m unittest discover -s tests -v     # the test suite (37 tests)
-python -m btauthkit.conformance              # 36 checks, self-contained
-python examples/miner_validator/demo.py      # signed request + live probe, one process
-btauthkit probe <url> --receiver <ss58>      # probe YOUR running miner/validator
+python -m unittest discover -s tests -v       # the test suite (80 tests)
+python -m btauthkit.conformance               # 36 checks, self-contained
+python examples/miner_validator/demo.py       # signed request + live probe, one process
+python examples/testnet_flow/demo.py          # real testnet metagraph -> policy -> gateway
+btauthkit probe <url> --receiver <ss58>       # probe YOUR running miner/validator
 ```
+
+Two optional extras need `pip install -e '.[test]'`: the FastAPI dependency
+tests and anything that imports `btauthkit.frameworks`.
 
 The offline conformance run checks the official golden vectors, SS58
 round-trips, and a 32-case adversarial matrix (tampered method/path/body,
@@ -120,6 +125,114 @@ The TypeScript reference is tested against the same vectors:
 ```bash
 cd typescript && npm install && npm test      # 5 tests, same golden + adversarial JSON
 ```
+
+## Checkpoint #2 prototype: a testnet metagraph flow
+
+Authentication answers *who* is calling. A miner also has to answer *whether*
+to serve them, and the old way to do it — the Axon `blacklist_fn`, a metagraph
+lookup for stake and a validator permit — is what the checkpoint #2 prototype
+implements, without dragging in the Bittensor SDK or a Substrate client.
+
+`btauthkit.subnet` reads the metagraph from the public Subtensor JSON-RPC
+endpoints, decodes the returned SCALE payload itself, and turns the result into
+a callable policy:
+
+```python
+from btauthkit import MetagraphPolicy, Snapshot, verify
+
+snapshot = Snapshot.load("data/testnet-netuid-1.json")     # a real testnet capture
+policy = MetagraphPolicy(snapshot, require_validator_permit=True, min_stake_tao=100.0)
+
+decision = policy("5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY")
+decision.allowed, decision.reason      # True, 'allowed'
+
+caller = verify(
+    headers, body,
+    method="POST", path="/generate",
+    self_hotkey_ss58=miner_hotkey,
+    expected_crypto_type="sr25519",
+    policy=policy,                     # raises NotAuthorized(reason=...) on refusal
+)
+```
+
+The reason codes are `allowed`, `not_registered`, `no_validator_permit` and
+`stake_below_floor`; `gateway.build_server` maps a refusal to `403` with the
+code in the body and a failed signature to `401`. Fetch a live snapshot with
+`btauthkit.fetch_metagraph(1, "test")`; it reads a header, the canonical hash of
+that block, the metagraph, and two `neuronInfo_getNeuronLite` records, all
+pinned to the same block and all read-only.
+
+### Run the flow
+
+```bash
+python examples/testnet_flow/demo.py                 # committed snapshot, no network
+python examples/testnet_flow/demo.py --refresh       # fetch a live metagraph first
+python -m btauthkit.gateway --netuid 1 --port 8092 --exit-after 30
+```
+
+The demo is one process that exits by itself. It prints the chain facts it uses
+(network, netuid, block, neuron count, the two cross-checks), decides three real
+neurons, starts the gateway, then runs four groups of requests:
+
+| Case | Expected result |
+| --- | --- |
+| throwaway hotkey that is not registered on the subnet | `403`, reason `not_registered` |
+| throwaway hotkey listed in the policy's `allow_hotkeys` **test overlay** | `200`, reason `allowed`, detail `source: test_overlay` |
+| request body swapped after signing | `401` |
+| the whole `btauthkit probe` adversarial matrix | 17 of 17 as expected |
+
+and ends with one machine-readable line:
+
+```
+SUMMARY checkpoint2 subnet=test:1 block=8657843 neurons=256 real_decisions=3 policy_cases=3/3 probe_cases=17/17 overlay_hotkeys=1 exit=ok
+```
+
+The exit status is 0 only if every case behaved as expected.
+
+### What is real and what is a fixture
+
+- **Real:** the testnet metagraph in `data/testnet-netuid-1.json` — 256 hotkeys,
+  coldkeys, stake, validator permits and axon endpoints, decoded from the RPC
+  payload and stored with that payload so it can be re-decoded. Two uids were
+  re-read from `neuronInfo_getNeuronLite` at the same block hash and matched
+  field by field; those payloads are in the file too, so the check reruns
+  offline.
+- **Real:** every policy decision in the demo and every status code the gateway
+  returns for a real hotkey, a stranger, a tampered body and the probe matrix.
+- **Fixture, and labelled as one in the output:** the single hotkey in the
+  policy's `allow_hotkeys` overlay. It exists only so the demo can show an
+  accepted request from a key whose private half we hold. No allow-list is read
+  from the chain, and a production gateway leaves `allow_hotkeys` empty.
+- **Not done:** nothing in this flow signs a transaction, touches a wallet or
+  spends funds. The only keys involved are throwaway ones generated in-process.
+
+### How the payload is decoded, and how that is proven
+
+`subnetInfo_getMetagraph` returns the SCALE encoding of the pallet's
+`Metagraph<AccountId>` struct prefixed by one `0x01` format byte. The decoder
+follows that struct's field order and is verified rather than assumed:
+
+- the parse must consume the payload exactly — trailing or missing bytes are an
+  error, not a rounding of the layout;
+- every per-UID vector must match the struct's own `num_uids`, hotkeys must be
+  unique, and every hotkey and coldkey must round-trip through SS58;
+- axon endpoints must be a real IPv4/IPv6 address with a usable port, never the
+  unspecified or broadcast address;
+- `fetch_metagraph` compares at least two uids against `neuronInfo_getNeuronLite`
+  at the same block hash and aborts the whole capture on any disagreement.
+
+The runtime this snapshot came from returns `pruning_score`, `trust` and `rank`
+as empty vectors; those fields are omitted from the decoded neurons instead of
+being reported as zero.
+
+`stake_tao` is the metagraph's `total_stake` in TAO. The neuron RPC's stake is a
+different quantity — the hotkey's alpha stake entry — and for a neuron with a
+TAO component the two disagree: at block 8657843, uid 77 reads
+1131198638409511 rao in the metagraph and 1108046114699155 in
+`neuronInfo_getNeuronLite`. That is why the cross-check compares identity
+fields (hotkey, coldkey, uid, activity, permit, emission, last update, axon
+endpoint) and deliberately leaves stake out rather than inventing a tolerance
+that could hide a real decoding error.
 
 ## The wire format, in brief
 
@@ -155,13 +268,20 @@ Verification order, as specified:
 ## API
 
 - `btauthkit.sign(key, *, method, path, body=b"", receiver_ss58=None, nonce_ns=None)` → headers dict.
-- `btauthkit.verify(headers, body, *, method, path, self_hotkey_ss58, expected_crypto_type=None, max_age=10.0, allowed_skew=2.0, require_receiver=True, nonce_store=None, max_body_bytes=10MiB)` → `Caller` (with `hotkey_ss58`, `nonce_ns`, `crypto_type`).
+- `btauthkit.verify(headers, body, *, method, path, self_hotkey_ss58, expected_crypto_type=None, max_age=10.0, allowed_skew=2.0, require_receiver=True, nonce_store=None, max_body_bytes=10MiB, policy=None)` → `Caller` (with `hotkey_ss58`, `nonce_ns`, `crypto_type`, and the policy's `decision` when one ran). A refusing policy raises `NotAuthorized`.
 - `btauthkit.build_payload(*, scheme, method, path, body, nonce_ns, sender_ss58, receiver_ss58)` — the exact signed bytes, exposed for porters to pin.
 - `btauthkit.configure_verifier(hotkey_ss58, trusted_sender_schemes)` / `clear_verifier(hotkey_ss58)`.
 - `btauthkit.Keypair.generate` / `from_seed`; `btauthkit.InMemoryNonceStore`; `ss58_encode`/`ss58_decode`.
-- `btauthkit.frameworks.fastapi_auth(...)` — a FastAPI dependency (needs `fastapi`).
+- `btauthkit.frameworks.fastapi_auth(..., policy=None)` — a FastAPI dependency; 401 for a failed proof, 403 for a policy refusal (needs `fastapi`).
 - `btauthkit.frameworks.HotkeyAuth(...)` — an `httpx.Auth` (needs `httpx`).
 - `btauthkit.probe_url(url, receiver, ...)` — the live probe used by the CLI.
+- `btauthkit.subnet.fetch_metagraph(netuid, network="test")` → `Snapshot`;
+  `Snapshot.save`/`Snapshot.load`; `decode_metagraph(raw_scale)` → `list[Neuron]`.
+- `btauthkit.subnet.MetagraphPolicy(snapshot, *, require_validator_permit=True, min_stake_tao=0.0, allow_hotkeys=())`
+  → callable `hotkey_ss58` → `Decision(allowed, reason, detail)`.
+- `btauthkit.gateway.build_server(miner_key, policy, *, handler=None, port=0)` —
+  a `ThreadingHTTPServer`; `python -m btauthkit.gateway` runs it with
+  `--exit-after`.
 
 A multi-process server should back the `NonceStore` interface with shared
 storage; Redis `SET key NX EX ttl` is exactly the required shape, keyed on a
@@ -202,6 +322,16 @@ request target from the wire form.
   `bittensor.http_auth`. Error classes follow the SDK where the spec is
   ambiguous; the crypto-type values are strings (`"sr25519"`, `"ed25519"`)
   rather than the SDK's integers.
+- The metagraph decoder is tied to the `Metagraph` SCALE layout of the runtime
+  it was written against (Substrate `specVersion` 502). It fails loudly rather
+  than guessing: a layout change, an unset subnet identity or an unconsumed
+  trailing byte raises `MetagraphDecodeError`. `pruning_score`, `trust` and
+  `rank` come back empty on that runtime and are omitted, and the metagraph's
+  stake vectors are a different quantity from the neuron RPC's stake — see the
+  checkpoint #2 section for the measured difference.
+- A snapshot is a point-in-time read. A hotkey that deregisters after a capture
+  still looks registered until you refresh, so production deployments need a
+  refresh schedule and a policy that fails closed on a stale file.
 
 ## How this differs from existing tools
 
@@ -218,15 +348,13 @@ reference.
   attacker-controlled, and a bare SS58 address does not encode its scheme.
 - The replay store is consulted only after the signature verifies, so
   unauthenticated traffic cannot poison it.
-- The miner example's policy (which callers are welcome) is a placeholder; a
-  real miner decides that from the metagraph, like the old Axon `blacklist_fn`.
-
-## AI disclosure
-
-This project was built by AI coding agents (Capy) under a human owner's
-direction. The hackathon requires disclosure of pre-existing work (there is
-none); this AI disclosure is stated on our own initiative, truthfully, in this
-README and the submission form.
+- Authentication and authorization are different decisions. `verify` proves who
+  the caller is; `MetagraphPolicy` decides whether to serve them from a metagraph
+  snapshot. Keep the snapshot's age in mind: a hotkey that deregisters after the
+  capture still looks registered, so refresh on a schedule in production.
+- `MetagraphPolicy(allow_hotkeys=...)` is a test overlay. It admits hotkeys that
+  are not on the subnet and says so in every decision it produces; leave it empty
+  in anything real.
 
 ## Credits and license
 
