@@ -193,11 +193,11 @@ await terminal(
   "$ python examples/testnet_flow/demo.py",
   demoLines,
   2100,
-  `<b>Real chain state, decoded without the SDK.</b> btauthkit calls the metagraph RPC, decodes the SCALE payload itself and refuses the result unless the parse consumes every byte.<span>block ${blockLine ? blockLine[1] : "?"} · ${esc(neuronLine ? neuronLine[1] : "")}</span>`,
+  `<b>Real chain state, decoded without the SDK.</b> btauthkit fetched this metagraph from the public testnet RPC at capture time, decoded the SCALE payload itself and refuses the result unless the parse consumes every byte. This run loads that committed capture.<span>block ${blockLine ? blockLine[1] : "?"} · ${esc(neuronLine ? neuronLine[1] : "")}</span>`,
 );
 await sleep(2400);
 await caption(
-  `<b>Then it checks itself against the chain:</b> two uids are re-read from a separate neuron RPC at the same block hash and compared field by field — hotkey, coldkey, permit, emission, last update, axon endpoint. A mismatch aborts the run.<span>${esc(crossLine ? crossLine[1] : "")}</span>`,
+  `<b>Then it checks itself against the chain:</b> at capture time two uids were re-read from a separate neuron RPC at the same block hash and compared field by field — hotkey, coldkey, permit, emission, last update, axon endpoint. Those payloads are in the file, so the check reruns offline, and a mismatch aborts the run.<span>${esc(crossLine ? crossLine[1] : "")}</span>`,
 );
 await sleep(5400);
 
