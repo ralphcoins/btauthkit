@@ -180,9 +180,9 @@ await sleep(800);
 
 await card(
   "Probe your own miner, and port it in any language.",
-  "Install from GitHub, run btauthkit probe against your running miner or validator, or consume the portable JSON vectors. A TypeScript reference passes the same vectors. MIT licensed; built by an AI coding agent under a human owner's direction.",
+  "Install from GitHub, run btauthkit probe against your running miner or validator, or consume the portable JSON vectors. A TypeScript reference passes the same vectors. MIT licensed.",
   9500,
-  "<b>MIT licensed, built by an AI coding agent</b> under a human owner's direction, and disclosed as such. Install from GitHub; every check in the video ran on this machine.<span>repository link in the submission form</span>",
+  "<b>MIT licensed.</b> Install from GitHub; every check in the video ran on this machine, against the code in the repository.<span>repository link in the submission form</span>",
 );
 
 await page.close();
