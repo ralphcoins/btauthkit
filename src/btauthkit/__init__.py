@@ -16,6 +16,7 @@ from ._errors import (
     AuthError,
     BadSignature,
     MalformedAuth,
+    NotAuthorized,
     ReplayedRequest,
     StaleRequest,
     WrongReceiver,
@@ -26,15 +27,34 @@ from ._sign import sign
 from ._ss58 import ss58_decode, ss58_encode
 from ._verify import Caller, clear_verifier, configure_verifier, verify
 from .probe import emit_vectors, probe_url
+from .subnet import (
+    ENDPOINTS,
+    ChainError,
+    Decision,
+    MetagraphDecodeError,
+    MetagraphPolicy,
+    Neuron,
+    Snapshot,
+    decode_metagraph,
+    fetch_metagraph,
+)
 
 __all__ = [
     "AuthError",
     "BadSignature",
     "MalformedAuth",
+    "NotAuthorized",
     "ReplayedRequest",
     "StaleRequest",
     "WrongReceiver",
     "Caller",
+    "ChainError",
+    "Decision",
+    "ENDPOINTS",
+    "MetagraphDecodeError",
+    "MetagraphPolicy",
+    "Neuron",
+    "Snapshot",
     "CRYPTO_ED25519",
     "CRYPTO_SR25519",
     "InMemoryNonceStore",
@@ -44,7 +64,9 @@ __all__ = [
     "build_payload",
     "clear_verifier",
     "configure_verifier",
+    "decode_metagraph",
     "emit_vectors",
+    "fetch_metagraph",
     "is_small_order_ed25519",
     "probe_url",
     "sign",

@@ -8,7 +8,7 @@ from typing import Callable
 
 import httpx
 
-from . import AuthError, Caller, Keypair, sign, verify
+from . import AuthError, Caller, Keypair, NotAuthorized, sign, verify
 
 
 def fastapi_auth(
@@ -18,11 +18,15 @@ def fastapi_auth(
     max_age: float = 10.0,
     allowed_skew: float = 2.0,
     max_body_bytes: int = 10 * 1024 * 1024,
+    policy: Callable | None = None,
 ) -> Callable:
     """Build a FastAPI dependency that authenticates a btauth/1 request.
 
     Wire it as ``caller: Caller = Depends(fastapi_auth(self_hotkey_ss58=...))``.
-    On failure it raises ``HTTPException(401)`` with the AuthError message.
+    A failed authentication raises ``HTTPException(401)`` with the AuthError
+    message. ``policy`` (see :func:`btauthkit.verify`) runs after authentication
+    and, when it refuses the caller, raises ``HTTPException(403)`` with the
+    policy's reason code.
     """
     try:
         from fastapi import HTTPException, Request  # noqa: PLC0415
@@ -46,7 +50,13 @@ def fastapi_auth(
                 max_age=max_age,
                 allowed_skew=allowed_skew,
                 max_body_bytes=max_body_bytes,
+                policy=policy,
             )
+        except NotAuthorized as exc:
+            raise HTTPException(
+                status_code=403,
+                detail={"error": str(exc), "reason": exc.reason, "detail": exc.detail},
+            ) from exc
         except AuthError as exc:
             raise HTTPException(status_code=401, detail=str(exc)) from exc
 

@@ -75,3 +75,37 @@ class TestFrameworkGlue(unittest.TestCase):
             self.assertEqual(r.json()["authenticated"], self.validator.ss58_address)
         finally:
             server.shutdown()
+
+    def test_fastapi_maps_policy_refusal_to_403(self):
+        from fastapi import Depends, FastAPI
+        from fastapi.testclient import TestClient
+
+        from btauthkit import sign
+        from btauthkit.frameworks import fastapi_auth
+        from btauthkit.subnet import MetagraphPolicy, Snapshot
+
+        snapshot = Snapshot.load(Path(__file__).parent.parent / "data" / "testnet-netuid-1.json")
+        policy = MetagraphPolicy(snapshot, require_validator_permit=False)
+        app = FastAPI()
+        auth = fastapi_auth(
+            self_hotkey_ss58=self.miner.ss58_address,
+            expected_crypto_type=CRYPTO_SR25519,
+            policy=policy,
+        )
+
+        @app.post("/generate")
+        async def generate(caller=Depends(auth)):
+            return {"caller": caller.hotkey_ss58}
+
+        headers = sign(
+            self.validator,
+            method="POST",
+            path="/generate",
+            body=b'{"prompt": "hi"}',
+            receiver_ss58=self.miner.ss58_address,
+        )
+        response = TestClient(app).post(
+            "/generate", content=b'{"prompt": "hi"}', headers=headers
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["detail"]["reason"], "not_registered")

@@ -9,7 +9,7 @@ malformed request into a 500.
 """
 
 import time
-from typing import Mapping, NamedTuple
+from typing import Callable, Mapping, NamedTuple
 
 from . import _crypto, _errors
 from ._crypto import CRYPTO_ED25519, CRYPTO_SR25519
@@ -31,9 +31,12 @@ _DEFAULT_MAX_BODY_BYTES = 10 * 1024 * 1024
 
 
 class Caller(NamedTuple):
+    """A verified caller. ``decision`` is the policy's answer when one ran."""
+
     hotkey_ss58: str
     nonce_ns: int
     crypto_type: str
+    decision: object | None = None
 
 
 def configure_verifier(
@@ -107,12 +110,21 @@ def verify(
     nonce_store: NonceStore | None = None,
     max_body_bytes: int = _DEFAULT_MAX_BODY_BYTES,
     now_ns: int | None = None,
+    policy: Callable[[str], object] | None = None,
 ) -> Caller:
     """Authenticate a request; return the verified caller or raise AuthError.
 
     ``method`` and ``path`` must be the wire form the server actually received
     (uppercase method, percent-encoded target with query string). ``body`` is
     the raw received bytes, before any parsing.
+
+    ``policy`` is optional and runs only after the signature and replay checks
+    pass, with the authenticated hotkey SS58 string. A policy answers *whether*
+    this caller may be served, which authentication cannot: return an object
+    with an ``allowed`` attribute (``btauthkit.subnet.Decision`` is one) or a
+    plain bool. A refusal raises ``NotAuthorized``, an ``AuthError`` subclass,
+    carrying the policy's ``reason`` and ``detail``; a policy that raises is a
+    server bug and propagates.
     """
     if not isinstance(body, (bytes, bytearray)):
         raise _errors.MalformedAuth("body must be bytes")
@@ -224,4 +236,14 @@ def verify(
     if not store.check_and_store(hotkey, nonce):
         raise _errors.ReplayedRequest("this nonce was already accepted from this hotkey")
 
-    return Caller(hotkey_ss58=hotkey, nonce_ns=nonce, crypto_type=scheme)
+    caller = Caller(hotkey_ss58=hotkey, nonce_ns=nonce, crypto_type=scheme)
+    if policy is not None:
+        decision = policy(hotkey)
+        allowed = getattr(decision, "allowed", decision)
+        if not allowed:
+            raise _errors.NotAuthorized(
+                getattr(decision, "reason", "not_authorized"),
+                getattr(decision, "detail", None),
+            )
+        caller = caller._replace(decision=decision)
+    return caller
