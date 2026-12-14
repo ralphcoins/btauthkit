@@ -184,15 +184,15 @@ neurons, starts the gateway, then runs four groups of requests:
 and ends with one machine-readable line:
 
 ```
-SUMMARY checkpoint2 subnet=test:1 block=8657843 neurons=256 real_decisions=3 policy_cases=3/3 probe_cases=17/17 overlay_hotkeys=1 exit=ok
+SUMMARY checkpoint2 subnet=test:1 block=8658061 neurons=256 real_decisions=3 policy_cases=3/3 probe_cases=17/17 overlay_hotkeys=1 exit=ok
 ```
 
 The exit status is 0 only if every case behaved as expected.
 
 ### What is real and what is a fixture
 
-- **Real:** the testnet metagraph in `data/testnet-netuid-1.json` — 256 hotkeys,
-  coldkeys, stake, validator permits and axon endpoints, decoded from the RPC
+- **Real:** the testnet metagraph in `data/testnet-netuid-1.json` — 256 neurons,
+  their hotkeys, coldkeys, stake, validator permits and axon endpoints, decoded from the RPC
   payload and stored with that payload so it can be re-decoded. Two uids were
   re-read from `neuronInfo_getNeuronLite` at the same block hash and matched
   field by field; those payloads are in the file too, so the check reruns
@@ -226,13 +226,14 @@ as empty vectors; those fields are omitted from the decoded neurons instead of
 being reported as zero.
 
 `stake_tao` is the metagraph's `total_stake` in TAO. The neuron RPC's stake is a
-different quantity — the hotkey's alpha stake entry — and for a neuron with a
-TAO component the two disagree: at block 8657843, uid 77 reads
-1131198638409511 rao in the metagraph and 1108046114699155 in
-`neuronInfo_getNeuronLite`. That is why the cross-check compares identity
-fields (hotkey, coldkey, uid, activity, permit, emission, last update, axon
-endpoint) and deliberately leaves stake out rather than inventing a tolerance
-that could hide a real decoding error.
+different quantity — the hotkey's alpha stake entry — and for a neuron that also
+holds TAO stake the two disagree. At block 8658061, uid 77 reads 1131305315607059
+rao in the metagraph and 1108151324611541 in `neuronInfo_getNeuronLite`, 2.1%
+apart; uid 255, which holds no TAO stake, agrees exactly. That is why the
+cross-check compares identity fields (hotkey, coldkey, uid, activity, permit,
+emission, last update, axon endpoint) and leaves stake out rather than inventing
+a tolerance that could hide a real decoding error; each cross-check entry in the
+snapshot records both figures.
 
 ## The wire format, in brief
 

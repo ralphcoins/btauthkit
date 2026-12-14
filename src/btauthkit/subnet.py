@@ -288,11 +288,11 @@ DEFAULT_LIMITATIONS = (
     "this snapshot came from (Substrate specVersion 502), so they are omitted "
     "rather than reported as zero.",
     "stake_rao is the metagraph's total_stake in rao. neuronInfo_getNeuronLite "
-    "reports the hotkey's alpha stake entry, a different quantity: for uid 77 at "
-    "block 8657843 the two read 1131198638409511 and 1108046114699155. That is "
-    "why stake is not part of the field-by-field cross-check, which instead "
-    "compares hotkey, coldkey, uid, activity, permit, emission, last update and "
-    "the axon endpoint.",
+    "reports the hotkey's alpha stake entry, a different quantity: they read "
+    "about 2% apart for a neuron that also holds TAO stake. That is why stake is "
+    "not part of the field-by-field cross-check, which instead compares hotkey, "
+    "coldkey, uid, activity, permit, emission, last update and the axon endpoint "
+    "(and each cross-check entry records both stake figures).",
     "the block hash is the canonical hash of the metagraph's own block, and the "
     "neuron cross-check calls were pinned to that same hash.",
 )
