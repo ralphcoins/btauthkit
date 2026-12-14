@@ -7,6 +7,7 @@ from pathlib import Path
 
 from btauthkit import CRYPTO_SR25519, Keypair, ss58_decode
 from btauthkit.subnet import (
+    DATA_DIR,
     RAO_PER_TAO,
     Decision,
     MetagraphDecodeError,
@@ -18,6 +19,7 @@ from btauthkit.subnet import (
     decode_metagraph,
     decode_metagraph_with_facts,
     decode_neuron_lite,
+    snapshot_path,
 )
 
 SNAPSHOT = Path(__file__).resolve().parent.parent / "data" / "testnet-netuid-1.json"
@@ -105,6 +107,20 @@ class SnapshotFixture(unittest.TestCase):
 
     def test_committed_fixture_stays_small_enough_to_commit(self):
         self.assertLess(SNAPSHOT.stat().st_size, 400 * 1024)
+
+    def test_snapshot_path_resolves_against_the_data_directory(self):
+        self.assertEqual(snapshot_path("s.json"), DATA_DIR / "s.json")
+        self.assertEqual(snapshot_path("data/s.json"), DATA_DIR / "s.json")
+        self.assertEqual(snapshot_path(Path("/tmp/s.json")), Path("/tmp/s.json"))
+
+    def test_a_snapshot_whose_stored_field_was_edited_is_refused(self):
+        data = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+        data["neurons"][0]["stake_rao"] += 1
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "edited.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaises(MetagraphDecodeError):
+                Snapshot.load(path)
 
     def test_relative_path_loads_from_any_working_directory(self):
         original = Path.cwd()

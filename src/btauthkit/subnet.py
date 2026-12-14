@@ -393,18 +393,34 @@ class Snapshot:
         }
 
     def save(self, path) -> Path:
-        target = Path(path)
+        """Write the capture; a relative path resolves against the repo's ``data/``."""
+        target = snapshot_path(path)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(self.as_dict(), indent=1) + "\n", encoding="utf-8")
         return target
 
     @classmethod
     def load(cls, path) -> "Snapshot":
-        """Load a capture; a relative path resolves against the repo's ``data/``."""
+        """Load a capture; a relative path resolves against the repo's ``data/``.
+
+        The stored subnet fields and neurons are re-decoded from the payload the
+        file carries and must match it exactly, so editing a stake or a permit
+        in the JSON makes the file fail to load instead of quietly changing a
+        policy decision.
+        """
         target = snapshot_path(path)
         data = json.loads(target.read_text(encoding="utf-8"))
         if data.get("schema") != SCHEMA:
             raise ValueError(f"not a {SCHEMA} document: {target}")
+        raw_scale = base64.b64decode(data["scale"]["raw_b64"])
+        facts = MetagraphFacts(**data["subnet"])
+        neurons = tuple(Neuron.from_dict(item) for item in data["neurons"])
+        decoded_facts, decoded_neurons = decode_metagraph_with_facts(raw_scale)
+        if decoded_facts != facts or decoded_neurons != neurons:
+            raise MetagraphDecodeError(
+                f"{target}: the stored subnet fields and neurons do not match the SCALE "
+                "payload the file carries; refusing a snapshot whose fields were edited"
+            )
         return cls(
             network=data["network"],
             endpoint=data["endpoint"],
@@ -412,9 +428,9 @@ class Snapshot:
             block_number=int(data["block_number"]),
             block_hash=data.get("block_hash"),
             fetched_at=data["fetched_at"],
-            facts=MetagraphFacts(**data["subnet"]),
-            neurons=tuple(Neuron.from_dict(item) for item in data["neurons"]),
-            raw_scale=base64.b64decode(data["scale"]["raw_b64"]),
+            facts=facts,
+            neurons=neurons,
+            raw_scale=raw_scale,
             crosscheck=tuple(data.get("crosscheck", ())),
             limitations=tuple(data.get("limitations", DEFAULT_LIMITATIONS)),
         )
