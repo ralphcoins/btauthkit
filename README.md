@@ -42,6 +42,11 @@ uv pip install -e '.[test]'
 
 or, without cloning, `uv pip install "btauthkit @ git+https://github.com/ralphcoins/btauthkit"`.
 
+`uv.lock` is committed: it pins the exact dependency versions the test suite was
+run against (two signature backends, plus `fastapi` and `httpx` for the `test`
+extra). `uv sync --extra test` installs that resolution; `uv pip install -e
+'.[test]'` resolves fresh versions instead.
+
 The two dependencies ship prebuilt wheels for Linux aarch64 and x86_64, so no
 Rust toolchain or compilation is needed.
 
@@ -140,7 +145,7 @@ a callable policy:
 ```python
 from btauthkit import MetagraphPolicy, Snapshot, verify
 
-snapshot = Snapshot.load("data/testnet-netuid-1.json")     # a real testnet capture
+snapshot = Snapshot.load("data/testnet-netuid-1.json")   # real capture; relative -> repo data/
 policy = MetagraphPolicy(snapshot, require_validator_permit=True, min_stake_tao=100.0)
 
 decision = policy("5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY")
@@ -157,7 +162,11 @@ caller = verify(
 
 The reason codes are `allowed`, `not_registered`, `no_validator_permit` and
 `stake_below_floor`; `gateway.build_server` maps a refusal to `403` with the
-code in the body and a failed signature to `401`. Fetch a live snapshot with
+code in the body and a failed signature to `401`. A relative path given to
+`Snapshot.load` (or to the demo's and gateway's `--snapshot`) resolves against
+the repository's `data/` directory, not the process's working directory, so the
+snippet above runs from anywhere; pass an absolute path for a file kept
+elsewhere. Fetch a live snapshot with
 `btauthkit.fetch_metagraph(1, "test")`; it reads a header, the canonical hash of
 that block, the metagraph, and two `neuronInfo_getNeuronLite` records, all
 pinned to the same block and all read-only.
@@ -338,10 +347,19 @@ request target from the wire form.
 
 The Track 2 gallery is crowded with chain observability and incentive
 simulation. The entry **assay** also ships btauth/1 golden-vector conformance
-as a small part of a much larger tool. btauthkit is the only entry that is a
-full sign/verify implementation of the signed-request layer — with a live
-probe, portable adversarial vectors, framework glue, and a second-language
-reference.
+as a small part of a much larger tool. Among the Track 2 gallery entries this
+project's author inspected on 2026-12-03 and 2026-12-05 — TaoPulse, SubnetLens,
+Score Nest, TaoScope Studio, SubnetScout, Subnet Sentinel, assay, SubtensorGuard,
+simnet, SubnetScope, SubtensorDiff and Subnet Pulse — no other entry is a full
+sign/verify implementation of the signed-request layer; assay is the nearest,
+and it checks the golden vectors rather than serving a signed request. Those
+twelve entries were checked as of those two dates, the gallery may have changed
+since, and the comparison is easy to redo on the gallery page.
+
+What this repository adds on that layer: a live probe that sends signed and
+tampered requests at an endpoint you control, portable adversarial vectors any
+language can consume, FastAPI and httpx glue, and a TypeScript reference that
+passes the same vectors.
 
 ## Security notes
 
