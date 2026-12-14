@@ -99,7 +99,7 @@ catches `AuthError` and maps it to 401 cannot turn a malformed request into a
 From the repository root:
 
 ```bash
-python -m unittest discover -s tests -v       # the test suite (80 tests)
+python -m unittest discover -s tests -v       # the test suite (85 tests)
 python -m btauthkit.conformance               # 36 checks, self-contained
 python examples/miner_validator/demo.py       # signed request + live probe, one process
 python examples/testnet_flow/demo.py          # real testnet metagraph -> policy -> gateway
