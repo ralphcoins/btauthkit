@@ -1,5 +1,6 @@
 import base64
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -104,6 +105,18 @@ class SnapshotFixture(unittest.TestCase):
 
     def test_committed_fixture_stays_small_enough_to_commit(self):
         self.assertLess(SNAPSHOT.stat().st_size, 400 * 1024)
+
+    def test_relative_path_loads_from_any_working_directory(self):
+        original = Path.cwd()
+        with tempfile.TemporaryDirectory() as directory:
+            try:
+                os.chdir(directory)
+                for relative in ("testnet-netuid-1.json", "data/testnet-netuid-1.json"):
+                    loaded = Snapshot.load(relative)
+                    self.assertEqual(loaded.block_number, self.snapshot.block_number)
+                    self.assertEqual(loaded.raw_scale, self.snapshot.raw_scale)
+            finally:
+                os.chdir(original)
 
 
 class DecodeRejectsBadPayloads(unittest.TestCase):

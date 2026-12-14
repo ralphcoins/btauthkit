@@ -34,6 +34,7 @@ from .subnet import (
     MetagraphPolicy,
     Snapshot,
     fetch_metagraph,
+    snapshot_path,
 )
 
 DEFAULT_MAX_BODY_BYTES = 10 * 1024 * 1024
@@ -189,12 +190,7 @@ def build_server(
 
 
 def _default_snapshot_path(netuid: int) -> Path:
-    name = f"testnet-netuid-{netuid}.json"
-    candidates = [Path.cwd() / "data" / name, Path(__file__).resolve().parents[2] / "data" / name]
-    for candidate in candidates:
-        if candidate.exists():
-            return candidate
-    return candidates[0]
+    return snapshot_path(f"testnet-netuid-{netuid}.json")
 
 
 def main(argv=None) -> int:
@@ -218,7 +214,7 @@ def main(argv=None) -> int:
     if args.refresh:
         snapshot = fetch_metagraph(args.netuid, args.network)
     if snapshot is None:
-        path = Path(args.snapshot) if args.snapshot else _default_snapshot_path(args.netuid)
+        path = args.snapshot if args.snapshot else _default_snapshot_path(args.netuid)
         snapshot = Snapshot.load(path)
     if snapshot.netuid != args.netuid:
         parser.error(f"snapshot is for netuid {snapshot.netuid}, not {args.netuid}")

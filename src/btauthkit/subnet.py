@@ -76,6 +76,26 @@ FORMAT_TAG = 0x01
 SCHEMA = "btauthkit-metagraph-snapshot/1"
 DECODER = "btauthkit/subnet scale-metagraph/1"
 
+# Snapshots ship with the repository, so a relative path is resolved against
+# this directory rather than against whatever directory the caller runs from.
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+
+
+def snapshot_path(path) -> Path:
+    """Resolve a snapshot path: absolute as given, relative against ``DATA_DIR``.
+
+    ``"testnet-netuid-1.json"`` and ``"data/testnet-netuid-1.json"`` both name
+    the committed capture, from any working directory. Pass an absolute path to
+    read a file kept somewhere else.
+    """
+    candidate = Path(path).expanduser()
+    if candidate.is_absolute():
+        return candidate
+    parts = candidate.parts
+    if parts and parts[0] == DATA_DIR.name:
+        candidate = Path(*parts[1:])
+    return DATA_DIR / candidate
+
 REASON_ALLOWED = "allowed"
 REASON_NOT_REGISTERED = "not_registered"
 REASON_NO_PERMIT = "no_validator_permit"
@@ -380,9 +400,11 @@ class Snapshot:
 
     @classmethod
     def load(cls, path) -> "Snapshot":
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        """Load a capture; a relative path resolves against the repo's ``data/``."""
+        target = snapshot_path(path)
+        data = json.loads(target.read_text(encoding="utf-8"))
         if data.get("schema") != SCHEMA:
-            raise ValueError(f"not a {SCHEMA} document: {path}")
+            raise ValueError(f"not a {SCHEMA} document: {target}")
         return cls(
             network=data["network"],
             endpoint=data["endpoint"],

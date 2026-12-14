@@ -38,11 +38,12 @@ from btauthkit.subnet import (
     Snapshot,
     decode_metagraph,
     fetch_metagraph,
+    snapshot_path,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_NETUID = 1
-DEFAULT_SNAPSHOT = ROOT / "data" / f"testnet-netuid-{DEFAULT_NETUID}.json"
+DEFAULT_SNAPSHOT = snapshot_path(f"testnet-netuid-{DEFAULT_NETUID}.json")
 MIN_STAKE_TAO = 100.0
 PATH = "/generate"
 TIMEOUT = 5.0
@@ -105,11 +106,12 @@ def run(argv=None) -> int:
             saved = snapshot.save(args.save)
             source += f" (saved to {saved})"
     else:
-        snapshot = Snapshot.load(args.snapshot)
+        loaded_from = snapshot_path(args.snapshot)
+        snapshot = Snapshot.load(loaded_from)
         try:
-            shown = args.snapshot.resolve().relative_to(ROOT)
+            shown = loaded_from.resolve().relative_to(ROOT)
         except ValueError:
-            shown = args.snapshot
+            shown = loaded_from
         source = f"{shown} (captured {snapshot.fetched_at})"
     if snapshot.netuid != args.netuid:
         parser.error(f"snapshot is for netuid {snapshot.netuid}, not {args.netuid}")
