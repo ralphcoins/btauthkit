@@ -25,7 +25,7 @@ The implementation follows the [Bittensor signed-request specification](https://
 ## Initial roadmap
 
 - **Checkpoint #1:** Present the problem, architecture and integration approach in this proposal. Delivered.
-- **Checkpoint #2:** A working prototype against real testnet data: metagraph decoding with independent cross-checks, the metagraph policy, the policy hook in `verify`, a stdlib gateway, the end-to-end demonstration, and the test suite that covers them. Delivered.
+- **Checkpoint #2:** A working prototype against real testnet data. As of 2026-12-14 the repository contains the SCALE metagraph reader with its independent cross-checks, the metagraph-backed policy, the policy hook in `verify`, the stdlib gateway, the end-to-end demonstration over a committed testnet capture, and the test suite that covers them. This describes the code in the repository at that date; the checkpoint package is submitted separately and the public repository is updated when it is.
 - **Through January 12, 2027:** Iterate on testing and documentation, and prepare the final project submission, demonstration and written pitch. These are planned activities, not claims of future results.
 
 The Bittensor specification and golden vectors are credited in the README.

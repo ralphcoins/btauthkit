@@ -72,5 +72,6 @@ the docs recipes (not PyPI yet).
 `btauth/1` is new in the SDK v11 era and still settling; the docs explicitly
 invite cross-language implementations. The Track 2 gallery is crowded with
 chain observability and incentive simulation; the entry **assay** also covers
-the golden vectors as a small part of a larger tool. btauthkit is the only
-entry that is a full sign/verify implementation of the signed-request layer.
+the golden vectors as a small part of a larger tool. Among the twelve Track 2
+entries read on 2026-12-03 and 2026-12-05, no other one is a full sign/verify
+implementation of the signed-request layer.
