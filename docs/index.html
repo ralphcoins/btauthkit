@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>btauthkit</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #0e1116;
+    color: #e6edf3;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+  }
+  main { width: 100%; max-width: 960px; }
+  h1 { font-size: 1.15rem; font-weight: 600; letter-spacing: 0.01em; margin: 0 0 10px; }
+  h2 { font-size: 0.86rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6e7d8c; margin: 28px 0 12px; }
+  p { margin: 0 0 20px; color: #8d9aa8; font-size: 0.94rem; max-width: 68ch; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; color: #c9d5e1; }
+  ul { margin: 0 0 20px; padding-left: 20px; }
+  li { color: #8d9aa8; font-size: 0.94rem; max-width: 68ch; margin-bottom: 10px; }
+  a { color: #58a6ff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<main>
+  <h1>btauthkit</h1>
+  <p>
+    A reference implementation and conformance tester for Bittensor's btauth/1 hotkey-signed HTTP
+    request protocol, in Python with a TypeScript reference.
+  </p>
+
+  <h2>What it covers</h2>
+  <ul>
+    <li>Implements the btauth/1 wire format and five-step verification with vetted sr25519 and ed25519 backends.</li>
+    <li>Ships portable golden and adversarial test vectors plus a live probe against a running miner or validator.</li>
+    <li>Includes a testnet metagraph-backed gateway that admits only subnet-registered callers.</li>
+  </ul>
+
+  <h2>Links</h2>
+  <ul>
+    <li><a href="https://github.com/ralphcoins/btauthkit">Repository</a></li>
+    <li><a href="https://ralphcoins.github.io/btauthkit/demo.html">Demo</a></li>
+    <li><a href="https://github.com/ralphcoins/btauthkit/blob/main/docs/PROPOSAL.md">Proposal</a></li>
+    <li><a href="https://github.com/ralphcoins/btauthkit/releases/tag/checkpoint2-demo">Release: checkpoint2-demo</a></li>
+  </ul>
+</main>
+</body>
+</html>
