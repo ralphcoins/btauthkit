@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>btauthkit — Checkpoint #2 demo</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #0e1116;
+    color: #e6edf3;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+  }
+  main { width: 100%; max-width: 960px; }
+  h1 { font-size: 1.15rem; font-weight: 600; letter-spacing: 0.01em; margin: 0 0 10px; }
+  p { margin: 0 0 20px; color: #8d9aa8; font-size: 0.94rem; max-width: 68ch; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; color: #c9d5e1; }
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    background: #000;
+    border: 1px solid #222a33;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>btauthkit — Checkpoint #2 demo</h1>
+  <p>
+    The recording runs <code>python examples/testnet_flow/demo.py</code> end to end: it decodes a
+    committed Bittensor testnet metagraph without the SDK, decides real neurons against a stake
+    policy, serves the same policy behind an HTTP gateway that verifies a btauth/1 hotkey-signed
+    request before any policy is reached, and closes with the offline test suite and conformance
+    run.
+  </p>
+  <video controls playsinline preload="metadata" src="media/btauthkit-checkpoint2.mp4"></video>
+</main>
+</body>
+</html>
