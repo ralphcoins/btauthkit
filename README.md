@@ -43,9 +43,10 @@ uv pip install -e '.[test]'
 or, without cloning, `uv pip install "btauthkit @ git+https://github.com/ralphcoins/btauthkit"`.
 
 `uv.lock` is committed: it pins the exact dependency versions the test suite was
-run against (two signature backends, plus `fastapi` and `httpx` for the `test`
-extra). `uv sync --extra test` installs that resolution; `uv pip install -e
-'.[test]'` resolves fresh versions instead.
+run against (the two signature backends, plus `fastapi` and `httpx` for the
+`test` extra). `uv sync --extra test` installs that resolution, and `uv lock
+--check` reports it in sync with `pyproject.toml`; `uv pip install -e '.[test]'`
+resolves fresh versions instead.
 
 The two dependencies ship prebuilt wheels for Linux aarch64 and x86_64, so no
 Rust toolchain or compilation is needed.
@@ -163,10 +164,13 @@ caller = verify(
 The reason codes are `allowed`, `not_registered`, `no_validator_permit` and
 `stake_below_floor`; `gateway.build_server` maps a refusal to `403` with the
 code in the body and a failed signature to `401`. A relative path given to
-`Snapshot.load` (or to the demo's and gateway's `--snapshot`) resolves against
-the repository's `data/` directory, not the process's working directory, so the
-snippet above runs from anywhere; pass an absolute path for a file kept
-elsewhere. Fetch a live snapshot with
+`Snapshot.load` or `Snapshot.save` (or to the demo's and gateway's `--snapshot`)
+resolves against the repository's `data/` directory, not the process's working
+directory, so the snippet above runs from anywhere; pass an absolute path for a
+file kept elsewhere. `Snapshot.load` also re-decodes the payload the file
+carries and rejects the file if the stored subnet fields or neurons disagree
+with it, so editing a stake or a permit in the JSON fails loudly instead of
+changing a policy decision. Fetch a live snapshot with
 `btauthkit.fetch_metagraph(1, "test")`; it reads a header, the canonical hash of
 that block, the metagraph, and two `neuronInfo_getNeuronLite` records, all
 pinned to the same block and all read-only.
@@ -286,12 +290,14 @@ Verification order, as specified:
 - `btauthkit.frameworks.HotkeyAuth(...)` — an `httpx.Auth` (needs `httpx`).
 - `btauthkit.probe_url(url, receiver, ...)` — the live probe used by the CLI.
 - `btauthkit.subnet.fetch_metagraph(netuid, network="test")` → `Snapshot`;
-  `Snapshot.save`/`Snapshot.load`; `decode_metagraph(raw_scale)` → `list[Neuron]`.
+  `Snapshot.save`/`Snapshot.load` (load re-decodes the stored payload and
+  compares it); `decode_metagraph(raw_scale)` → `list[Neuron]`.
 - `btauthkit.subnet.MetagraphPolicy(snapshot, *, require_validator_permit=True, min_stake_tao=0.0, allow_hotkeys=())`
   → callable `hotkey_ss58` → `Decision(allowed, reason, detail)`.
-- `btauthkit.gateway.build_server(miner_key, policy, *, handler=None, port=0)` —
-  a `ThreadingHTTPServer`; `python -m btauthkit.gateway` runs it with
-  `--exit-after`.
+- `btauthkit.gateway.build_server(miner_key, policy, *, handler=None, port=0,
+  request_timeout=10.0)` — a `ThreadingHTTPServer`; a body that misses the
+  request deadline gets `408` instead of holding a handler thread.
+  `python -m btauthkit.gateway` runs it with `--exit-after`.
 
 A multi-process server should back the `NonceStore` interface with shared
 storage; Redis `SET key NX EX ttl` is exactly the required shape, keyed on a
