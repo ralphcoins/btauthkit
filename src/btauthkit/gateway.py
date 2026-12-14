@@ -21,6 +21,7 @@ import argparse
 import json
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Callable
@@ -38,20 +39,43 @@ from .subnet import (
 )
 
 DEFAULT_MAX_BODY_BYTES = 10 * 1024 * 1024
+# A handler thread holds one client at a time: a stalled or trickling body must
+# not pin it forever. Bounds each socket read and the body as a whole.
+DEFAULT_REQUEST_TIMEOUT = 10.0
+
+
+def _policy_payload(decision) -> dict:
+    """Serialize whatever the policy returned, which may be a plain bool."""
+    if decision is None:
+        return {}
+    if callable(getattr(decision, "as_dict", None)):
+        return decision.as_dict()
+    payload = {"allowed": bool(getattr(decision, "allowed", decision))}
+    for name in ("reason", "detail"):
+        value = getattr(decision, name, None)
+        if value is not None:
+            payload[name] = value
+    return payload
 
 
 class _GatewayHandler(BaseHTTPRequestHandler):
     """POST handler shared by every server ``build_server`` returns.
 
     Responses are 200 (authenticated and allowed), 401 (authentication
-    failed), 403 (authenticated but the policy refused), or 400/413 for a
-    request this server cannot even read. Nothing an attacker sends produces a
-    500 or a traceback.
+    failed), 403 (authenticated but the policy refused), 408 when a body does
+    not arrive within the server's timeout, or 400/413 for a request this
+    server cannot even read. Nothing an attacker sends produces a 500 or a
+    traceback.
     """
 
     protocol_version = "HTTP/1.1"
     server_version = "btauthkit-gateway"
     sys_version = ""
+    timeout = DEFAULT_REQUEST_TIMEOUT
+
+    def setup(self):
+        self.timeout = self.server.request_timeout
+        super().setup()
 
     def _respond(self, status: int, payload: dict) -> None:
         body = json.dumps(payload, sort_keys=True).encode()
@@ -62,6 +86,31 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(body)
+
+    def _read_body(self, length: int) -> bytes | None:
+        """Read ``length`` bytes, or return None when the client runs out of time.
+
+        The socket timeout bounds each recv; the deadline bounds the body as a
+        whole, so a client that trickles a byte per timeout cannot hold the
+        handler thread open.
+        """
+        deadline = time.monotonic() + self.timeout
+        chunks = []
+        remaining = length
+        while remaining:
+            try:
+                chunk = self.rfile.read1(min(remaining, 65536))
+            except TimeoutError:
+                return None
+            except OSError:
+                break
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
+            if remaining and time.monotonic() > deadline:
+                return None
+        return b"".join(chunks)
 
     def _handle(self) -> None:
         declared = self.headers.get("Content-Length")
@@ -84,7 +133,11 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             return
         body = b""
         if length:
-            body = self.rfile.read(length)
+            body = self._read_body(length)
+            if body is None:
+                self.close_connection = True
+                self._respond(408, {"error": "body not received in time"})
+                return
             if len(body) != length:
                 self.close_connection = True
                 self._respond(400, {"error": "truncated body"})
@@ -113,7 +166,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
 
         payload = {
             "caller": {"hotkey": caller.hotkey_ss58, "crypto_type": caller.crypto_type},
-            "policy": caller.decision.as_dict() if caller.decision is not None else {},
+            "policy": _policy_payload(caller.decision),
         }
         if self.server.handler is not None:
             payload["result"] = self.server.handler(caller, body)
@@ -146,6 +199,7 @@ class _GatewayServer(ThreadingHTTPServer):
 
     daemon_threads = True
     allow_reuse_address = True
+    request_timeout = DEFAULT_REQUEST_TIMEOUT
 
     def handle_error(self, request, client_address):
         error = sys.exc_info()[1]
@@ -164,6 +218,7 @@ def build_server(
     max_body_bytes: int = DEFAULT_MAX_BODY_BYTES,
     expected_crypto_type: str | None = CRYPTO_SR25519,
     nonce_store: NonceStore | None = None,
+    request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
 ) -> ThreadingHTTPServer:
     """Build (but do not start) a gateway in front of ``policy``.
 
@@ -171,6 +226,10 @@ def build_server(
     its return value is added to the response under ``"result"``. The server is
     returned unbound to any thread, so the caller decides how to run and stop
     it.
+
+    ``request_timeout`` bounds how long one connection may take to deliver its
+    headers and body; a body that misses the deadline gets a 408 and the
+    connection is closed, so a slow client cannot hold a handler thread.
     """
     if not isinstance(miner_key, Keypair):
         raise TypeError("build_server needs a btauthkit.Keypair")
@@ -178,6 +237,8 @@ def build_server(
         raise TypeError("policy must be callable with a hotkey SS58 string")
     if expected_crypto_type not in (None, CRYPTO_SR25519, CRYPTO_ED25519):
         raise ValueError(f"unsupported expected_crypto_type: {expected_crypto_type!r}")
+    if not request_timeout or request_timeout <= 0:
+        raise ValueError("request_timeout must be a positive number of seconds")
 
     server = _GatewayServer((host, port), _GatewayHandler)
     server.miner_hotkey = miner_key.ss58_address
@@ -186,6 +247,7 @@ def build_server(
     server.max_body_bytes = int(max_body_bytes)
     server.expected_crypto_type = expected_crypto_type
     server.nonce_store = nonce_store if nonce_store is not None else InMemoryNonceStore()
+    server.request_timeout = float(request_timeout)
     return server
 
 

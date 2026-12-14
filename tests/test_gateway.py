@@ -1,6 +1,8 @@
 import http.client
 import json
+import socket
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -295,6 +297,61 @@ class NotAuthorizedIsAnAuthError(unittest.TestCase):
                 expected_crypto_type=CRYPTO_SR25519, policy=lambda _hotkey: False,
                 nonce_store=InMemoryNonceStore(),
             )
+
+
+class GatewayWithABoolPolicy(unittest.TestCase):
+    """A policy may return a plain bool; that must not turn a 200 into a 400."""
+
+    def setUp(self):
+        self.miner = Keypair.generate(CRYPTO_SR25519)
+        self.server = build_server(self.miner, lambda _hotkey: True, port=0)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}{PATH}"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.thread.join(timeout=5)
+        self.server.server_close()
+
+    def test_bool_policy_allows_the_request(self):
+        sender = Keypair.generate(CRYPTO_SR25519)
+        status, payload = post(
+            self.url, sender, b'{"prompt": "hi"}', receiver=self.miner.ss58_address
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["policy"], {"allowed": True})
+        self.assertEqual(payload["caller"]["hotkey"], sender.ss58_address)
+
+
+class GatewayRequestTimeout(unittest.TestCase):
+    """A stalled body must be dropped, not left holding a handler thread."""
+
+    def test_stalled_body_is_answered_with_408(self):
+        miner = Keypair.generate(CRYPTO_SR25519)
+        server = build_server(miner, lambda _hotkey: True, port=0, request_timeout=0.2)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with socket.create_connection(
+                ("127.0.0.1", server.server_address[1]), timeout=5
+            ) as connection:
+                connection.sendall(
+                    b"POST /generate HTTP/1.1\r\nHost: localhost\r\n"
+                    b"Content-Length: 64\r\n\r\nstart"
+                )
+                deadline = time.monotonic() + 5
+                data = b""
+                while b"\r\n\r\n" not in data and time.monotonic() < deadline:
+                    chunk = connection.recv(4096)
+                    if not chunk:
+                        break
+                    data += chunk
+            self.assertTrue(data.startswith(b"HTTP/1.1 408"), msg=data[:120])
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+            server.server_close()
 
 
 if __name__ == "__main__":
